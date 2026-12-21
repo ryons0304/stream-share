@@ -10,21 +10,22 @@ OBSからTwitchの配信告知をかんたんに行えるプラグインです�
 
 - OBS Studio 33.0.3
 - Mac（M1以降）対応
-- Windows（x64）プレビュー版（OBSでの動作確認中）
+- Windows（x64）対応（プレビュー版）
 - OBSの言語設定に合わせて日本語・英語を自動で切り替えます（日本語以外の未対応言語は英語）。
 
 OBSの言語設定を変更した場合は、OBSを再起動してください。
 
 ## 入れ方
 
-> 現在は開発中のプレビュー版です。一般向けのダウンロードページは準備中です。
-
 ### 1. ZIPをダウンロードする
 
-配布ページから、お使いのパソコンに合ったZIPファイルを1つダウンロードします。
+お使いのパソコンに合ったZIPファイルを1つダウンロードします。
 
-- Mac（M1以降）: ファイル名に `macos-arm64` が付いたZIP
-- Windows（x64）: ファイル名に `windows-x64` が付いたZIP
+- [Mac（M1以降）版 ZIP](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-macos-arm64.zip)
+- [Windows（x64）版 ZIP](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-windows-x64.zip)
+
+- [画像付き導入ガイド PDF（日本語）](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-install-guide-ja.pdf)
+- [すべてのリリース・ダウンロード](https://github.com/ryons0304/stream-share/releases)
 
 OBSを終了してから、ZIPを解凍してください。
 

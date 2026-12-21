@@ -10,21 +10,22 @@ Open a new X post with your stream title and viewing link already filled in. If 
 
 - OBS Studio 33.0.3
 - Mac with Apple silicon (M1 or later)
-- Windows (x64) preview (OBS runtime testing in progress)
+- Windows (x64) (preview)
 - Automatically uses Japanese or English according to your OBS language setting. Other languages fall back to English.
 
 Restart OBS after changing its language setting.
 
 ## Installation
 
-> Stream Share is currently in preview. The public download page is coming soon.
-
 ### 1. Download the ZIP file
 
-Download one ZIP file for your computer from the download page.
+Download the ZIP file for your computer.
 
-- Mac (M1 or later): the ZIP with `macos-arm64` in its name
-- Windows (x64): the ZIP with `windows-x64` in its name
+- [Mac (M1 or later) ZIP](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-macos-arm64.zip)
+- [Windows (x64) ZIP](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-windows-x64.zip)
+
+- [Illustrated installation guide PDF (English)](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-install-guide-en.pdf)
+- [All releases and downloads](https://github.com/ryons0304/stream-share/releases)
 
 Close OBS before extracting the ZIP file.
 
