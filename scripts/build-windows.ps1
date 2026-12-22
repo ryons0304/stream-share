@@ -80,6 +80,10 @@ $prefixPath = "$sdk;$obsDeps;$qt"
 Invoke-Native 'cmake' @('--fresh', '-S', $root, '-B', $build, '-G', 'Visual Studio 18 2026',
     '-A', 'x64,version=10.0.26100.0', '-T', 'v143,version=14.44',
     "-DCMAKE_PREFIX_PATH=$prefixPath", "-DOBS_BROWSER_SOURCE=$browserSource",
+    # OBS 30 exports these packages under <sdk>/cmake/<package>.
+    "-Dlibobs_DIR=$(Join-Path $sdk 'cmake/libobs')",
+    "-Dobs-frontend-api_DIR=$(Join-Path $sdk 'cmake/obs-frontend-api')",
+    "-Dw32-pthreads_DIR=$(Join-Path $sdk 'cmake/w32-pthreads')",
     '-DSTREAM_SHARE_BUILD_PLUGIN=ON', '-DBUILD_TESTING=ON',
     '-DSTREAM_SHARE_OBS_SMOKE=OFF', '-DSTREAM_SHARE_LIVE_DOCK_PROBE=OFF',
     '-DSTREAM_SHARE_PROFILE_PROBE=OFF', '-DSTREAM_SHARE_PANEL_PROBE=OFF')
