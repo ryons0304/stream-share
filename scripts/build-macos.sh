@@ -5,15 +5,50 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 obs_app=${1:-/Applications/OBS.app}
 deps="$root/.deps"
 build="$root/build-release-macos-arm64"
-obs_version=33.0.3
+obs_version=30.0.0
 browser_revision=08a0ada1d77b7003735823ff07cf1be1fb427ac1
-deps_version=2026-10-23
+deps_version=2023-11-03
 
-if [[ $(uname -m) != arm64 || ! -d "$obs_app/Contents/Frameworks/libobs.framework" ]]; then
-  echo 'Use an Apple Silicon Mac with OBS Studio 33.0.3 installed.' >&2
+if [[ $(uname -m) != arm64 ]]; then
+  echo 'Use an Apple Silicon Mac.' >&2
   exit 1
 fi
 mkdir -p "$deps"
+
+fetch_obs_app() (
+  local destination=$1 temp mounted=0
+  temp=$(mktemp -d "$deps/obs-app.XXXXXX")
+  cleanup() {
+    if [[ $mounted == 1 ]]; then
+      hdiutil detach "$temp/mount" || return 1
+    fi
+    rm -rf "$temp"
+  }
+  trap cleanup EXIT
+  curl --fail --location --retry 2 \
+    "https://github.com/obsproject/obs-studio/releases/download/$obs_version/OBS-Studio-$obs_version-macOS-Apple.dmg" \
+    --output "$temp/OBS.dmg"
+  echo "a4bd98bc5bf224ef545f264188969a3d39a3e5e275686b8447e8ad7cc704aafc  $temp/OBS.dmg" | shasum -a 256 -c -
+  mkdir "$temp/mount"
+  hdiutil attach -readonly -nobrowse -mountpoint "$temp/mount" "$temp/OBS.dmg"
+  mounted=1
+  ditto "$temp/mount/OBS.app" "$temp/OBS.app"
+  hdiutil detach "$temp/mount"
+  mounted=0
+  codesign --verify --verbose=2 "$temp/OBS.app"
+  mv "$temp/OBS.app" "$destination"
+)
+
+# Use an existing baseline app when available, otherwise cache the official
+# baseline for linking without changing the user's installed OBS.
+installed_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' \
+  "$obs_app/Contents/Info.plist" 2>/dev/null || true)
+if [[ "$installed_version" != "$obs_version" || ! -d "$obs_app/Contents/Frameworks/libobs.framework" ]]; then
+  obs_app="$deps/OBS-$obs_version.app"
+  if [[ ! -d "$obs_app" ]]; then
+    fetch_obs_app "$obs_app"
+  fi
+fi
 
 fetch() {
   local url=$1 destination=$2 strip=$3 hash=${4:-} temp
@@ -36,11 +71,11 @@ fetch "https://codeload.github.com/obsproject/obs-browser/tar.gz/$browser_revisi
   "$deps/obs-browser-$browser_revision" 1
 release_url="https://github.com/obsproject/obs-deps/releases/download/$deps_version"
 fetch "$release_url/macos-deps-qt6-$deps_version-universal.tar.xz" \
-  "$deps/qt6-$deps_version" 0 b216560cea8497207f9fc350c713716fb84aec6b973bb0ff8ac6add7734abad5
+  "$deps/qt6-$deps_version" 0 ba4a7152848da0053f63427a2a2cb0a199af3992997c0db08564df6f48c9db98
 fetch "$release_url/macos-deps-$deps_version-universal.tar.xz" \
-  "$deps/obs-deps-$deps_version" 0 6ded92c5d97f1d1b5effa07be13cc9f539826aa9c65013a15872328e39acffbf
+  "$deps/obs-deps-$deps_version" 0 90c2fc069847ec2768dcc867c1c63b112c615ed845a907dc44acab7a97181974
 
-cmake -S "$root" -B "$build" -G Ninja \
+cmake --fresh -S "$root" -B "$build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \

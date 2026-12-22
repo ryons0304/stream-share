@@ -12,7 +12,7 @@ EXPECTED_FILES = {
     "README.md",
     "README.en.md",
     "LICENSE",
-    "stream-share/stream-share.dll",
+    "stream-share/bin/64bit/stream-share.dll",
     "stream-share/data/locale/en-US.ini",
     "stream-share/data/locale/ja-JP.ini",
 }
@@ -33,7 +33,7 @@ def check_package(path: Path) -> None:
             if packaged_text.replace("\r\n", "\n") != source_text:
                 raise ValueError(f"ZIP locale does not match the source: {language}")
 
-        dll = archive.read("stream-share/stream-share.dll")
+        dll = archive.read("stream-share/bin/64bit/stream-share.dll")
         if len(dll) < 64 or dll[:2] != b"MZ":
             raise ValueError("Plugin is not a Windows executable")
         pe_offset = struct.unpack_from("<I", dll, 0x3C)[0]

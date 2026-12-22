@@ -5,9 +5,11 @@
 #include <QPointer>
 #include <QString>
 #include <QTimer>
+#include <QVersionNumber>
 #include <QWidget>
 
 namespace stream_share {
+int browserPanelVersion();
 bool supportedHost();
 bool twitchServiceSelected();
 QString twitchProfileCandidate();

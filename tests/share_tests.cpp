@@ -15,6 +15,20 @@ int main(int argc, char **argv) {
       ++failures;
     }
   };
+  check(isCompatibleBrowserPanel(3), "supported OBS browser interface");
+  check(!isCompatibleBrowserPanel(0) && !isCompatibleBrowserPanel(2) &&
+            !isCompatibleBrowserPanel(4),
+        "unavailable, older and newer browser interfaces rejected");
+  const QVersionNumber minimumQt(6, 5, 3);
+  check(!isCompatibleVersion(QVersionNumber(6, 5, 2), minimumQt) &&
+            !isCompatibleVersion(QVersionNumber(6, 4, 9), minimumQt),
+        "older Qt runtime rejected");
+  check(isCompatibleVersion(QVersionNumber(6, 5, 3), minimumQt) &&
+            isCompatibleVersion(QVersionNumber(6, 5, 4), minimumQt) &&
+            isCompatibleVersion(QVersionNumber(6, 12, 0), minimumQt),
+        "compatible Qt patch and minor versions accepted");
+  check(!isCompatibleVersion(QVersionNumber(7, 0, 0), minimumQt),
+        "unknown Qt major version rejected");
   const QUrl url = twitchUrl(QStringLiteral(" Example_123 "));
   check(url.toString() == QStringLiteral("https://www.twitch.tv/example_123"),
         "channel URL");

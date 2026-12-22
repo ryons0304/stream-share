@@ -2,13 +2,15 @@
 
 [日本語](README.md)
 
-An OBS Studio plugin that opens an X post with your Twitch stream title and viewing link filled in. Link Twitch in OBS to use the existing connection.
+An OBS Studio plugin that opens an X post with your Twitch stream title and viewing link filled in. If Twitch is already connected in OBS, no additional sign-in is required.
 
 ## Requirements
 
-- OBS Studio 33.0.3
+- OBS Studio 30.0.0 or later
 - Mac (M1 or later) or Windows (x64, preview)
-- Automatically displays Japanese or English based on the OBS language setting. Restart OBS after changing its language.
+
+Developed on OBS 33.0.3. Older and future OBS versions may have compatibility issues.
+If OBS browser integration is incompatible, Stream Share displays a warning and switches to manual entry. Select “Don’t show again” to dismiss the warning.
 
 ## Installation
 
@@ -32,7 +34,7 @@ Close OBS before extracting the ZIP file.
    ~/Library/Application Support/obs-studio/plugins/
    ```
 
-3. Drag the extracted `stream-share.plugin` into the folder.
+3. Drag the extracted `stream-share.plugin` into the folder above.
 
 If the `plugins` folder doesn't exist, open `~/Library/Application Support/obs-studio/` and create it there.
 
@@ -51,7 +53,7 @@ If the `plugins` folder doesn't exist, open `~/Library/Application Support/obs-s
 `ProgramData` is a hidden folder, usually located at `C:\ProgramData`. Check that your files are in these locations.
 
 ```text
-%ProgramData%\obs-studio\plugins\stream-share\stream-share.dll
+%ProgramData%\obs-studio\plugins\stream-share\bin\64bit\stream-share.dll
 %ProgramData%\obs-studio\plugins\stream-share\data\locale\
 ```
 
@@ -83,11 +85,16 @@ If Stream Information is missing from the OBS Docks menu, your Twitch account ma
 
 ### The plugin fails to load on Mac
 
-If the OBS log says `library load disallowed by system policy`, make sure you installed the [official ZIP](https://github.com/ryons0304/stream-share/releases). Close OBS, run the following command in Terminal, then start OBS again.
+You may see the error message "OBS Studio was not able to load all third-party plugins."
 
-```bash
-xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
-```
+1. Close OBS.
+2. Open Terminal and run the following command.
+
+   ```bash
+   xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
+   ```
+
+3. Start OBS again.
 
 ## Update or uninstall
 
@@ -109,11 +116,11 @@ Start OBS again when finished.
 <summary>View build instructions</summary>
 
 - macOS (Apple silicon, Xcode, CMake, Ninja)
-  `bash scripts/build-macos.sh /Applications/OBS.app`
+  `bash scripts/build-macos.sh`
 - Windows x64 (Visual Studio 2026, v143 14.44, Windows SDK 26100, CMake 4.2 or later)
   `powershell -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1`
 
-Build outputs are in `build-release-*/packages/`.
+You can build with any installed OBS version. The dependencies required for compatibility are downloaded automatically. Build outputs are in `build-release-*/packages/`.
 
 </details>
 

@@ -140,6 +140,7 @@ public:
     scrollArea->setFrameShape(QFrame::NoFrame);
     auto *form = new QWidget;
     auto *layout = new QVBoxLayout(form);
+    formLayout_ = layout;
     layout->setContentsMargins(6, 4, 6, 4);
     layout->setSpacing(4);
     channelLabel_ = new QLabel(text("ChannelLabel"), form);
@@ -263,6 +264,43 @@ public:
     connectionTimer_.start(1000);
   }
 
+  void showCompatibilityWarning() {
+    const int version = stream_share::browserPanelVersion();
+    if (stream_share::isCompatibleBrowserPanel(version))
+      return;
+
+    const auto warningKey =
+        QStringLiteral("browserCompatibilityWarningDismissed/") +
+        QString::number(version);
+    if (settings_ && settings_->value(warningKey, false).toBool())
+      return;
+
+    auto *notice = new QWidget(formLayout_->parentWidget());
+    notice->setObjectName(QStringLiteral("compatibilityNotice"));
+    auto *noticeLayout = new QVBoxLayout(notice);
+    noticeLayout->setContentsMargins(0, 0, 0, 0);
+    auto *message =
+        new QLabel(version > 0 ? text("CompatibilityWarning").arg(version)
+                               : text("BrowserCompatibilityUnavailable"),
+                   notice);
+    message->setWordWrap(true);
+    noticeLayout->addWidget(message);
+    auto *dismiss = new QToolButton(notice);
+    dismiss->setObjectName(QStringLiteral("dismissCompatibilityWarning"));
+    dismiss->setText(text("DismissCompatibilityWarning"));
+    noticeLayout->addWidget(dismiss, 0, Qt::AlignRight);
+    formLayout_->insertWidget(0, notice);
+    connect(dismiss, &QToolButton::clicked, this, [this, notice, warningKey] {
+      if (settings_) {
+        settings_->setValue(warningKey, true);
+        settings_->sync();
+        if (settings_->status() != QSettings::NoError)
+          setStatus(text("SettingsSaveFailed"));
+      }
+      notice->hide();
+    });
+  }
+
   void prepareShutdown() {
     shuttingDown_ = true;
     connectionTimer_.stop();
@@ -294,12 +332,12 @@ public:
       channelLabel_->setVisible(login.isEmpty());
       channel_->setVisible(login.isEmpty());
       refresh_->setAvailable(!login.isEmpty());
-      refresh_->setToolTip(login.isEmpty() ? text("AutoTitleUnavailable")
-                                           : QString{});
       service_->setText(message);
       if (titleChoice_.fromDock() && titleChoice_.channel() != login)
         clearTitle();
     }
+    refresh_->setToolTip(login.isEmpty() ? autoTitleUnavailableMessage()
+                                         : QString{});
     const bool validChannel =
         !stream_share::twitchUrl(login.isEmpty() ? channel_->text() : login)
              .isEmpty();
@@ -318,7 +356,7 @@ public:
     if (candidate.isEmpty()) {
       if (titleChoice_.fromDock())
         clearTitle();
-      setStatus(text("AutoTitleUnavailable"));
+      setStatus(autoTitleUnavailableMessage());
       return;
     }
     beginRead(candidate, ReadPurpose::Refresh);
@@ -360,6 +398,13 @@ private:
     ManualPost,
     AutomaticPost
   };
+
+  QString autoTitleUnavailableMessage() const {
+    return stream_share::isCompatibleBrowserPanel(
+               stream_share::browserPanelVersion())
+               ? text("AutoTitleUnavailable")
+               : text("BrowserCompatibilityUnavailable");
+  }
 
   void cancelRead() {
     reader_->cancel();
@@ -501,6 +546,7 @@ private:
     setStatus(opened ? text("BrowserRequested") : text("BrowserError"));
   }
 
+  QVBoxLayout *formLayout_ = nullptr;
   QLabel *service_ = nullptr;
   QLabel *channelLabel_ = nullptr;
   QLineEdit *channel_ = nullptr;
@@ -554,6 +600,7 @@ void frontendEvent(enum obs_frontend_event event, void *) {
       break;
     case OBS_FRONTEND_EVENT_FINISHED_LOADING:
       dock->streamingInitialized();
+      dock->showCompatibilityWarning();
       dock->refreshMetadata();
 #ifdef STREAM_SHARE_OBS_SMOKE
       QTimer::singleShot(0, dock, [] {
@@ -582,8 +629,16 @@ void frontendEvent(enum obs_frontend_event event, void *) {
 } // namespace
 
 bool obs_module_load() {
-  if (!stream_share::supportedHost() || !obs_frontend_get_main_window()) {
-    blog(LOG_WARNING, "[Stream Share] Unsupported OBS or Qt environment");
+  if (!stream_share::supportedHost()) {
+    blog(LOG_WARNING,
+         "[Stream Share] Unsupported OBS or Qt environment (OBS %s, Qt %s; "
+         "built against OBS %d.%d.%d, Qt %s)",
+         obs_get_version_string(), qVersion(), LIBOBS_API_MAJOR_VER,
+         LIBOBS_API_MINOR_VER, LIBOBS_API_PATCH_VER, QT_VERSION_STR);
+    return false;
+  }
+  if (!obs_frontend_get_main_window()) {
+    blog(LOG_WARNING, "[Stream Share] OBS main window unavailable");
     return false;
   }
   auto *widget = new ShareDock;

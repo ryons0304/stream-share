@@ -6,10 +6,13 @@ OBSからTwitchの配信タイトルと視聴URLを入力したX投稿画面を�
 
 ## 対応環境
 
-- OBS Studio 33.0.3 以降
+- OBS Studio 30.0.0 以降
 - Mac（M1以降）・Windows（x64、プレビュー版）
 
-## 入れ方
+開発では33.0.3を使用しています。過去バージョン、将来のバージョンのOBSでは互換性により動作しなくなる場合があります。
+OBSのブラウザー連携に互換性がない場合は警告を表示し、手動入力に切り替わります。「次回から表示しない」で非表示にできます。
+
+## 導入方法
 
 ### 1. ZIPをダウンロードする
 
@@ -18,7 +21,7 @@ OBSからTwitchの配信タイトルと視聴URLを入力したX投稿画面を�
 - [画像付き導入ガイド PDF（日本語）](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-install-guide-ja.pdf)
 - [すべてのリリース](https://github.com/ryons0304/stream-share/releases)
 
-OBSを終了してから、ZIPを解凍してください。
+ZIPを解凍し、OBSを終了してから以下の作業に進んでください。
 
 ### 2. プラグインを入れる
 
@@ -31,7 +34,7 @@ OBSを終了してから、ZIPを解凍してください。
    ~/Library/Application Support/obs-studio/plugins/
    ```
 
-3. 解凍した `stream-share.plugin` を開いたフォルダにドラッグします。
+3. 解凍した `stream-share.plugin` を上記のフォルダにドラッグします。
 
 `plugins` フォルダがない場合は `~/Library/Application Support/obs-studio/` を開き、その中に作成してください。
 
@@ -50,7 +53,7 @@ OBSを終了してから、ZIPを解凍してください。
 `ProgramData` は通常 `C:\ProgramData` にある隠しフォルダです。配置先を確認してください。
 
 ```text
-%ProgramData%\obs-studio\plugins\stream-share\stream-share.dll
+%ProgramData%\obs-studio\plugins\stream-share\bin\64bit\stream-share.dll
 %ProgramData%\obs-studio\plugins\stream-share\data\locale\
 ```
 
@@ -82,11 +85,14 @@ OBSの「ドック」メニューに「配信情報」がない場合、Twitch�
 
 ### Macでプラグインの読み込みエラーが出る
 
-ログに `library load disallowed by system policy` と表示されたら、[公式ZIP](https://github.com/ryons0304/stream-share/releases) から導入したことを確認し、OBSを終了します。ターミナルで次のコマンドを実行し、OBSを起動してください。
+「OBS Studioはすべてのサードパーティ製プラグインを読み込めませんでした」のエラーが表示される場合があります。
 
+1. 一度OBSを終了します。
+2. ターミナルを開き、以下のコマンドを実行します。
 ```bash
 xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
 ```
+3. もう一度OBSを起動します。
 
 ## 更新・アンインストール
 
@@ -108,11 +114,11 @@ OBSを終了し、入れ方の手順2と同じ場所にあるプラグインを�
 <summary>自分でビルドする場合はこちら</summary>
 
 - macOS（Apple Silicon、Xcode・CMake・Ninja）
-  `bash scripts/build-macos.sh /Applications/OBS.app`
+  `bash scripts/build-macos.sh`
 - Windows x64（Visual Studio 2026、v143 14.44・Windows SDK 26100・CMake 4.2 以上）
   `powershell -ExecutionPolicy RemoteSigned -File scripts/build-windows.ps1`
 
-成果物は `build-release-*/packages/` に出力されます。
+OBSのバージョンに関係なくビルドできます。互換性維持に必要な依存関係は自動で取得します。成果物は `build-release-*/packages/` に出力されます。
 
 </details>
 

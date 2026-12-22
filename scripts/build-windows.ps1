@@ -4,9 +4,9 @@ Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
 $deps = Join-Path $root '.deps'
 $build = Join-Path $root 'build-release-windows-x64'
-$obsVersion = '33.0.3'
+$obsVersion = '30.0.0'
 $browserRevision = '08a0ada1d77b7003735823ff07cf1be1fb427ac1'
-$depsVersion = '2026-10-23'
+$depsVersion = '2023-11-03'
 $configuration = 'RelWithDebInfo'
 
 function Invoke-Native([string]$Command, [string[]]$Arguments) {
@@ -45,8 +45,10 @@ $sdk = Join-Path $deps "obs-sdk-$obsVersion-x64"
 Push-Location $obsSource
 try {
     Invoke-Native 'cmake' @('--preset', 'windows-x64', '-B', $obsBuild,
-        "-DOBS_VERSION_OVERRIDE=$obsVersion", '-DENABLE_FRONTEND=OFF',
-        '-DENABLE_CORE_MODULES=OFF', '-DENABLE_BROWSER=OFF', '-DENABLE_SCRIPTING=OFF',
+        '-G', 'Visual Studio 18 2026', '-A', 'x64', '-T', 'v143,version=14.44',
+        '-DCMAKE_SYSTEM_VERSION=10.0.26100.0', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
+        "-DOBS_VERSION_OVERRIDE=$obsVersion", '-DENABLE_UI=OFF',
+        '-DENABLE_PLUGINS=OFF', '-DENABLE_BROWSER=OFF', '-DENABLE_SCRIPTING=OFF',
         # OBS configures a Win32 child project even for this SDK-only build.
         # Clear its shared virtual camera GUID to skip the unused capture submodule.
         '-DVIRTUALCAM_GUID=')
@@ -61,7 +63,7 @@ try {
 $obsDeps = Join-Path $obsSource ".deps/obs-deps-$depsVersion-x64"
 $qt = Join-Path $obsSource ".deps/obs-deps-qt6-$depsVersion-x64"
 $prefixPath = "$sdk;$obsDeps;$qt"
-Invoke-Native 'cmake' @('-S', $root, '-B', $build, '-G', 'Visual Studio 18 2026',
+Invoke-Native 'cmake' @('--fresh', '-S', $root, '-B', $build, '-G', 'Visual Studio 18 2026',
     '-A', 'x64,version=10.0.26100.0', '-T', 'v143,version=14.44',
     "-DCMAKE_PREFIX_PATH=$prefixPath", "-DOBS_BROWSER_SOURCE=$browserSource",
     '-DSTREAM_SHARE_BUILD_PLUGIN=ON', '-DBUILD_TESTING=ON',

@@ -6,6 +6,13 @@
 namespace stream_share {
 qsizetype characterCount(const QString &value) { return value.toUcs4().size(); }
 
+bool isCompatibleVersion(const QVersionNumber &runtime,
+                         const QVersionNumber &minimum) {
+  return runtime.majorVersion() == minimum.majorVersion() && runtime >= minimum;
+}
+
+bool isCompatibleBrowserPanel(int version) { return version == 3; }
+
 QUrl twitchUrl(const QString &channel) {
   static const QRegularExpression pattern(
       QStringLiteral("\\A[A-Za-z0-9_]{1,25}\\z"));

@@ -13,10 +13,11 @@ if [[ ! -x "$obs_app/Contents/MacOS/OBS" || ! -x "$build_dir/stream-share.plugin
 fi
 smoke_root="$(mktemp -d "$build_dir/obs-smoke.XXXXXX")"
 smoke_config="$smoke_root/Library/Application Support/obs-studio"
-mkdir -p "$smoke_config"
+mkdir -p "$smoke_config/plugins"
+ditto "$build_dir/stream-share.plugin" "$smoke_config/plugins/stream-share.plugin"
 # Dismiss the first-run informational dialogs in the disposable configuration.
 # No OS permissions are granted and no existing OBS profile is used.
-printf '[General]\nMacOSPermissionsDialogLastShown=1\n' > "$smoke_config/global.ini"
+printf '[General]\nMacOSPermissionsDialogLastShown=1\nFirstRun=true\n' > "$smoke_config/global.ini"
 printf '[General]\nFirstRun=true\n' > "$smoke_config/user.ini"
 if [[ -n ${STREAM_SHARE_SMOKE_LOCALE:-} ]]; then
   if [[ ! $STREAM_SHARE_SMOKE_LOCALE =~ ^[a-z]{2,3}-[A-Z]{2}$ ]]; then
@@ -24,6 +25,7 @@ if [[ -n ${STREAM_SHARE_SMOKE_LOCALE:-} ]]; then
     exit 2
   fi
   printf 'Language=%s\n' "$STREAM_SHARE_SMOKE_LOCALE" >> "$smoke_config/user.ini"
+  printf 'Language=%s\n' "$STREAM_SHARE_SMOKE_LOCALE" >> "$smoke_config/global.ini"
 fi
 
 run_check() {
@@ -31,7 +33,7 @@ run_check() {
   (
     export CFFIXED_USER_HOME="$smoke_root"
     export STREAM_SHARE_SMOKE_HOME="$smoke_root"
-    export OBS_PLUGINS_PATH="$build_dir"
+    unset OBS_PLUGINS_PATH OBS_PLUGINS_DATA_PATH
     if [[ ${STREAM_SHARE_SMOKE_LEAKS:-} == 1 && "$reload" == 0 ]]; then
       export MallocStackLogging=1
     fi

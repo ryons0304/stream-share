@@ -16,7 +16,7 @@ codesign --verify --verbose=2 "$bundle"
 config="$check_dir/home/Library/Application Support/obs-studio"
 mkdir -p "$config/plugins"
 ditto "$bundle" "$config/plugins/stream-share.plugin"
-printf '[General]\nMacOSPermissionsDialogLastShown=1\n' > "$config/global.ini"
+printf '[General]\nMacOSPermissionsDialogLastShown=1\nFirstRun=true\n' > "$config/global.ini"
 printf '[General]\nFirstRun=true\n' > "$config/user.ini"
 
 (

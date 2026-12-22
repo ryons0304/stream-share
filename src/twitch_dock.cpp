@@ -9,18 +9,16 @@
 #include <QDockWidget>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLibraryInfo>
 #include <QUuid>
-
-#include <cstring>
 
 namespace stream_share {
 namespace {
-constexpr uint32_t supportedObsVersion = MAKE_SEMANTIC_VERSION(33, 0, 3);
 constexpr int maxAttempts = 3;
 constexpr int maxDockWaits = 12;
 
 bool supportedBrowserPanel() {
-  return supportedHost() && obs_browser_qcef_version() == 3;
+  return supportedHost() && isCompatibleBrowserPanel(browserPanelVersion());
 }
 
 QDockWidget *twitchInfoDock() {
@@ -30,9 +28,30 @@ QDockWidget *twitchInfoDock() {
 }
 } // namespace
 
+int browserPanelVersion() {
+#ifdef STREAM_SHARE_OBS_SMOKE
+  const int incompatibleVersion =
+      qEnvironmentVariableIntValue("STREAM_SHARE_SMOKE_INCOMPATIBLE_BROWSER");
+  // Test builds may force an incompatible interface, never force compatibility.
+  if (incompatibleVersion > 0 && !isCompatibleBrowserPanel(incompatibleVersion))
+    return incompatibleVersion;
+#endif
+  return obs_browser_qcef_version();
+}
+
 bool supportedHost() {
-  return obs_get_version() == supportedObsVersion &&
-         std::strcmp(qVersion(), QT_VERSION_STR) == 0;
+  const uint32_t obsVersion = obs_get_version();
+  const QVersionNumber runtimeObs(static_cast<int>(obsVersion >> 24),
+                                  static_cast<int>((obsVersion >> 16) & 0xff),
+                                  static_cast<int>(obsVersion & 0xffff));
+  const QVersionNumber minimumObs(LIBOBS_API_MAJOR_VER, LIBOBS_API_MINOR_VER,
+                                  LIBOBS_API_PATCH_VER);
+  const QVersionNumber minimumQt(QT_VERSION_MAJOR, QT_VERSION_MINOR,
+                                 QT_VERSION_PATCH);
+  // The OBS loader resolves the baseline API. Qt and the browser panel
+  // retain independent ABI checks.
+  return runtimeObs >= minimumObs &&
+         isCompatibleVersion(QLibraryInfo::version(), minimumQt);
 }
 
 bool twitchServiceSelected() {

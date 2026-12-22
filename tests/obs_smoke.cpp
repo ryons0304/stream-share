@@ -1,3 +1,4 @@
+#include "share.hpp"
 #include "twitch_dock.hpp"
 #include "twitch_profile.hpp"
 
@@ -291,6 +292,32 @@ void runObsSmoke(QWidget *widget) {
   settleLayout();
   check(dock->isVisible() && widget->isVisible() && dock->isFloating(),
         "dock visible/floating");
+  const bool reloadWarning =
+      qEnvironmentVariableIsSet("STREAM_SHARE_SMOKE_RELOAD");
+  auto *notice =
+      widget->findChild<QWidget *>(QStringLiteral("compatibilityNotice"));
+  const bool expectNotice = !stream_share::isCompatibleBrowserPanel(
+                                stream_share::browserPanelVersion()) &&
+                            !reloadWarning;
+  check((notice != nullptr) == expectNotice,
+        "compatibility notice appears only when needed and not dismissed");
+  if (notice) {
+    auto *dismiss = notice->findChild<QToolButton *>(
+        QStringLiteral("dismissCompatibilityWarning"));
+    check(dismiss && dismiss->text() ==
+                         (japanese ? QStringLiteral("次回から表示しない")
+                                   : QStringLiteral("Don't show again")),
+          "localized compatibility dismissal");
+    if (dismiss) {
+      dismiss->click();
+      check(notice->isHidden(), "compatibility warning dismissed");
+      settleLayout();
+    }
+  }
+  qunsetenv("STREAM_SHARE_SMOKE_INCOMPATIBLE_BROWSER");
+  check(stream_share::isCompatibleBrowserPanel(
+            stream_share::browserPanelVersion()),
+        "real browser interface is supported after simulation");
   check(!widget->findChild<QCheckBox *>(QStringLiteral("confirmTitle")),
         "no title confirmation checkbox");
   check(widget->findChildren<QPushButton *>().size() == 3 &&
@@ -577,6 +604,10 @@ void runObsSmoke(QWidget *widget) {
   }
   config_set_string(profile, "Auth", "Type", "Twitch");
   config_set_string(profile, "Twitch", "Name", "streamshare_test");
+  qputenv("STREAM_SHARE_SMOKE_INCOMPATIBLE_BROWSER", "4");
+  check(stream_share::twitchProfileCandidate().isEmpty(),
+        "incompatible browser interface prevents automatic account retrieval");
+  qunsetenv("STREAM_SHARE_SMOKE_INCOMPATIBLE_BROWSER");
   check(stream_share::twitchProfileCandidate() ==
                 QStringLiteral("streamshare_test") &&
             stream_share::linkedTwitchLogin().isEmpty(),

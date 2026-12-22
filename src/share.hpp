@@ -3,6 +3,7 @@
 
 #include <QString>
 #include <QUrl>
+#include <QVersionNumber>
 
 namespace stream_share {
 inline constexpr qsizetype maxTitleCharacters = 140;
@@ -11,6 +12,10 @@ QUrl twitchUrl(const QString &channel);
 QString postText(const QString &title, const QString &extra, const QUrl &url);
 QUrl intentUrl(const QString &text);
 bool possiblyOverLimit(const QString &title, const QString &extra);
+bool isCompatibleVersion(const QVersionNumber &runtime,
+                         const QVersionNumber &minimum);
+
+bool isCompatibleBrowserPanel(int version);
 
 // A value from the editable Dock is bound to the linked channel.
 class TitleChoice {

@@ -11,6 +11,13 @@ option(STREAM_SHARE_PROFILE_PROBE "Build the experimental read-only OBS profile 
 option(STREAM_SHARE_PANEL_PROBE "Exercise a local browser-panel fixture in the isolated OBS smoke test" OFF)
 option(STREAM_SHARE_LIVE_DOCK_PROBE "Build a temporary live Dock test module instead of the normal plugin" OFF)
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
+# Qt 6.5's OpenGL wrapper adds AGL even on SDKs where Apple removed it.
+# Stream Share does not use AGL directly.
+if(APPLE AND Qt6_VERSION VERSION_EQUAL "6.5.3" AND TARGET WrapOpenGL::WrapOpenGL)
+  get_target_property(opengl_links WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+  list(FILTER opengl_links EXCLUDE REGEX "(AGL\\.framework$|-framework AGL$)")
+  set_property(TARGET WrapOpenGL::WrapOpenGL PROPERTY INTERFACE_LINK_LIBRARIES "${opengl_links}")
+endif()
 
 function(stream_share_warnings target)
   if(MSVC)
@@ -87,9 +94,14 @@ if(STREAM_SHARE_BUILD_PLUGIN)
     set(OBS_APP "" CACHE PATH "Path to the matching OBS application")
     set(OBS_SOURCE "" CACHE PATH "Path to the matching official OBS source tree")
     set(OBS_DEPS "" CACHE PATH "Path to matching prebuilt OBS dependencies")
+    set(obs_frontend_headers "${OBS_SOURCE}/frontend/api")
+    if(NOT EXISTS "${obs_frontend_headers}/obs-frontend-api.h")
+      set(obs_frontend_headers "${OBS_SOURCE}/UI/obs-frontend-api")
+    endif()
     if(NOT EXISTS "${OBS_APP}/Contents/Frameworks/libobs.framework/libobs" OR
-       NOT EXISTS "${OBS_SOURCE}/frontend/api/obs-frontend-api.h" OR
-       NOT EXISTS "${OBS_DEPS}/include/simde/x86/sse2.h")
+       NOT EXISTS "${obs_frontend_headers}/obs-frontend-api.h" OR
+       (NOT EXISTS "${OBS_DEPS}/include/simde/x86/sse2.h" AND
+        NOT EXISTS "${OBS_SOURCE}/libobs/util/simde/x86/sse2.h"))
       message(FATAL_ERROR "Set OBS_APP, OBS_SOURCE and OBS_DEPS to matching OBS application, sources and dependencies")
     endif()
     # Check the ABI and Qt headers against the installed OBS bundle before linking.
@@ -112,7 +124,7 @@ if(STREAM_SHARE_BUILD_PLUGIN)
     set(OBS_BETA 0)
     configure_file("${OBS_SOURCE}/libobs/obsconfig.h.in" obsconfig.h @ONLY)
     target_include_directories(stream-share SYSTEM PRIVATE
-      "${OBS_SOURCE}/libobs" "${OBS_SOURCE}/frontend/api" "${CMAKE_CURRENT_BINARY_DIR}"
+      "${OBS_SOURCE}/libobs" "${obs_frontend_headers}" "${CMAKE_CURRENT_BINARY_DIR}"
       "${OBS_DEPS}/include")
     target_link_libraries(stream-share PRIVATE
       "-Wl,${OBS_APP}/Contents/Frameworks/libobs.framework/Versions/A/libobs"
@@ -143,11 +155,11 @@ if(STREAM_SHARE_BUILD_PLUGIN)
       COMMAND /usr/bin/codesign --force --sign - "$<TARGET_BUNDLE_DIR:stream-share>"
       VERBATIM)
   else()
-    if(WIN32 AND NOT Qt6_VERSION VERSION_EQUAL "6.11.1")
-      message(FATAL_ERROR "OBS 33.0.3 requires Qt 6.11.1, found ${Qt6_VERSION}")
+    if(WIN32 AND NOT Qt6_VERSION VERSION_EQUAL "6.5.3")
+      message(FATAL_ERROR "OBS 30.0.0 requires Qt 6.5.3, found ${Qt6_VERSION}")
     endif()
-    find_package(libobs 33.0.3 EXACT CONFIG REQUIRED)
-    find_package(obs-frontend-api 33.0.3 EXACT CONFIG REQUIRED)
+    find_package(libobs 30.0.0 EXACT CONFIG REQUIRED)
+    find_package(obs-frontend-api 30.0.0 EXACT CONFIG REQUIRED)
     target_link_libraries(stream-share PRIVATE OBS::libobs OBS::obs-frontend-api)
   endif()
 
@@ -162,7 +174,7 @@ if(STREAM_SHARE_BUILD_PLUGIN)
       string(REPLACE ";" "-" package_arch "${package_arch}")
       set(package_platform "macos-${package_arch}")
     elseif(WIN32)
-      install(TARGETS stream-share LIBRARY DESTINATION stream-share RUNTIME DESTINATION stream-share)
+      install(TARGETS stream-share LIBRARY DESTINATION stream-share/bin/64bit RUNTIME DESTINATION stream-share/bin/64bit)
       install(FILES ${locale_files} DESTINATION stream-share/data/locale)
       set(package_platform "windows-x64")
     endif()
