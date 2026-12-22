@@ -94,6 +94,8 @@ The refresh, Open X post, and Open Twitch buttons are disabled for three seconds
 
 When the dock is short, scroll through the input fields. The share buttons stay visible at the bottom.
 
+The installed plugin version is shown at the bottom right of the dock.
+
 ## Updates
 
 Close OBS and extract the new ZIP. Replace the entire installed plugin from step 2 with the new one.

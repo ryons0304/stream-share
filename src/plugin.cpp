@@ -209,12 +209,21 @@ public:
     service_->setObjectName(QStringLiteral("service"));
     service_->setWordWrap(true);
     service_->setTextFormat(Qt::PlainText);
-    actionLayout->addWidget(service_);
     status_ = new QLabel(actions);
     status_->setObjectName(QStringLiteral("status"));
     status_->setWordWrap(true);
-    actionLayout->addWidget(status_);
     status_->hide();
+    auto *version =
+        new QLabel(QStringLiteral("v" STREAM_SHARE_VERSION), actions);
+    version->setObjectName(QStringLiteral("pluginVersion"));
+    auto *footerInfo = new QVBoxLayout;
+    footerInfo->setSpacing(actionLayout->spacing());
+    footerInfo->addWidget(service_);
+    footerInfo->addWidget(status_);
+    auto *footer = new QHBoxLayout;
+    footer->addLayout(footerInfo, 1);
+    footer->addWidget(version, 0, Qt::AlignRight | Qt::AlignBottom);
+    actionLayout->addLayout(footer);
     outerLayout->addWidget(actions);
 
     restoreSettings();

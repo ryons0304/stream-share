@@ -238,11 +238,12 @@ void runObsSmoke(QWidget *widget) {
       widget->findChild<QLabel *>(QStringLiteral("channelLabel"));
   auto *titleLabel = widget->findChild<QLabel *>(QStringLiteral("titleLabel"));
   auto *service = widget->findChild<QLabel *>(QStringLiteral("service"));
+  auto *version = widget->findChild<QLabel *>(QStringLiteral("pluginVersion"));
   auto *main = qobject_cast<QMainWindow *>(
       static_cast<QWidget *>(obs_frontend_get_main_window()));
   if (!dock || !channel || !title || !extra || !warning || !share || !twitch ||
       !autoOpen || !status || !refresh || !scroll || !main || !channelLabel ||
-      !titleLabel || !service || !clearExtra || !characterCounter) {
+      !titleLabel || !service || !clearExtra || !characterCounter || !version) {
     blog(LOG_ERROR, "[Stream Share smoke] FAIL: widgets missing");
     return;
   }
@@ -305,6 +306,12 @@ void runObsSmoke(QWidget *widget) {
   check(characterCounter->geometry().top() > extra->geometry().bottom() &&
             characterCounter->alignment().testFlag(Qt::AlignRight),
         "character counter below extra text and right aligned");
+  check(version->text() == QStringLiteral("v" STREAM_SHARE_VERSION) &&
+            version->geometry().left() > service->geometry().right() &&
+            version->geometry().bottom() ==
+                (status->isHidden() ? service : status)->geometry().bottom() &&
+            !scroll->isAncestorOf(version),
+        "plugin version is displayed at the bottom right of the footer");
   check(extra->minimumHeight() == extra->maximumHeight() &&
             extra->height() >= 3 * extra->fontMetrics().lineSpacing() &&
             extra->height() < 5 * extra->fontMetrics().lineSpacing(),
@@ -329,7 +336,10 @@ void runObsSmoke(QWidget *widget) {
   const auto shareVisible = [&] {
     return share->isVisible() &&
            widget->rect().contains(
-               QRect(share->mapTo(widget, QPoint()), share->size()));
+               QRect(share->mapTo(widget, QPoint()), share->size())) &&
+           version->isVisible() &&
+           widget->rect().contains(
+               QRect(version->mapTo(widget, QPoint()), version->size()));
   };
   dock->resize(320, 300);
   settleLayout();
