@@ -39,6 +39,20 @@ $browserSource = Join-Path $deps "obs-browser-$browserRevision"
 Fetch-Source "https://codeload.github.com/obsproject/obs-studio/tar.gz/refs/tags/$obsVersion" $obsSource
 Fetch-Source "https://codeload.github.com/obsproject/obs-browser/tar.gz/$browserRevision" $browserSource
 
+# OBS 30 normally defines w32-pthreads in its UI or plugins. The SDK-only
+# build disables both, so register this required libobs dependency explicitly.
+$obsCmakePath = Join-Path $obsSource 'CMakeLists.txt'
+$obsCmake = Get-Content -LiteralPath $obsCmakePath -Raw
+$sdkDependency = '  add_subdirectory(deps/w32-pthreads)'
+if (-not $obsCmake.Contains($sdkDependency)) {
+    $libobsDirectory = '  add_subdirectory(libobs)'
+    if (-not $obsCmake.Contains($libobsDirectory)) {
+        throw 'OBS SDK build entry point was not found.'
+    }
+    $obsCmake = $obsCmake.Replace($libobsDirectory, "$sdkDependency`n$libobsDirectory")
+    [IO.File]::WriteAllText($obsCmakePath, $obsCmake, [Text.UTF8Encoding]::new($false))
+}
+
 # Build only the OBS SDK components. Its pinned preset fetches the matching Qt and other SDKs.
 $obsBuild = Join-Path $obsSource 'build-sdk-x64'
 $sdk = Join-Path $deps "obs-sdk-$obsVersion-x64"
@@ -66,6 +80,10 @@ $prefixPath = "$sdk;$obsDeps;$qt"
 Invoke-Native 'cmake' @('--fresh', '-S', $root, '-B', $build, '-G', 'Visual Studio 18 2026',
     '-A', 'x64,version=10.0.26100.0', '-T', 'v143,version=14.44',
     "-DCMAKE_PREFIX_PATH=$prefixPath", "-DOBS_BROWSER_SOURCE=$browserSource",
+    # OBS 30 exports these packages under <sdk>/cmake/<package>.
+    "-Dlibobs_DIR=$(Join-Path $sdk 'cmake/libobs')",
+    "-Dobs-frontend-api_DIR=$(Join-Path $sdk 'cmake/obs-frontend-api')",
+    "-Dw32-pthreads_DIR=$(Join-Path $sdk 'cmake/w32-pthreads')",
     '-DSTREAM_SHARE_BUILD_PLUGIN=ON', '-DBUILD_TESTING=ON',
     '-DSTREAM_SHARE_OBS_SMOKE=OFF', '-DSTREAM_SHARE_LIVE_DOCK_PROBE=OFF',
     '-DSTREAM_SHARE_PROFILE_PROBE=OFF', '-DSTREAM_SHARE_PANEL_PROBE=OFF')

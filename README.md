@@ -96,7 +96,7 @@ xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plu
 
 ## 更新・アンインストール
 
-OBSを終了し、入れ方の手順2と同じ場所にあるプラグインを操作します。
+OBSを終了し、導入方法の手順2と同じ場所にあるプラグインを操作します。
 
 | OS | 対象 |
 |---|---|
