@@ -46,6 +46,14 @@ OBSを終了してから、ZIPを解凍してください。
 
 開発中のMac版は、セキュリティ上の確認が表示される場合があります。
 
+OBSのプラグインマネージャーで Stream Share の読み込みエラーが出る場合、macOSのセキュリティ機能が読み込みを止めている可能性があります。OBSのログに `library load disallowed by system policy` と表示されていたら、[公式の配布ZIP](https://github.com/ryons0304/stream-share/releases) を取得したことを確認してください。OBSを終了し、ターミナルで次のコマンドを実行してからOBSを起動してください。
+
+```bash
+xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
+```
+
+この操作は Stream Share のプラグインだけを対象にします。
+
 **Windowsの場合**
 
 Windowsの `ProgramData` は隠しフォルダです。通常は `C:\ProgramData` にあります。OBS本体のインストール先は通常 `C:\Program Files\obs-studio` です。
@@ -152,7 +160,3 @@ OBSを起動すればアンインストール完了です。
 Copyright (C) 2026 Stream Share contributors
 
 [GPL-2.0-or-later](LICENSE) でライセンスされます。OBS Studio、obs-browser、Qt 等の依存ソフトウェアには各プロジェクトのライセンスが適用されます。
-
----
-[README.en.md](README.en.md)
-**自分用に作りました！ …が、もし気に入ったら、コーヒーを1杯おごってくれるとうれしいです ☕**

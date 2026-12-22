@@ -46,6 +46,14 @@ If the `plugins` folder doesn't exist, open `~/Library/Application Support/obs-s
 
 The Mac preview may display a macOS security prompt.
 
+If Stream Share appears as an error in the OBS Plugin Manager, macOS security may have blocked it. If the OBS log says `library load disallowed by system policy`, make sure you obtained the ZIP from the [official releases page](https://github.com/ryons0304/stream-share/releases). Close OBS, run the following command in Terminal, then start OBS again.
+
+```bash
+xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
+```
+
+This command applies only to the Stream Share plugin.
+
 **On Windows**
 
 Windows uses a hidden `ProgramData` folder, usually located at `C:\ProgramData`. OBS itself is usually installed in `C:\Program Files\obs-studio`.
@@ -152,7 +160,3 @@ The scripts fetch the required dependencies, build, test, and create a ZIP file 
 Copyright (C) 2026 Stream Share contributors
 
 Licensed under [GPL-2.0-or-later](LICENSE). OBS Studio, obs-browser, Qt, and other dependencies are governed by their respective licenses.
-
----
-
-**I made this for myself! If you like it, feel free to buy me a coffee ☕**
