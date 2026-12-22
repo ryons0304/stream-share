@@ -1,0 +1,33 @@
+name: Windows x64 preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and package
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - name: Package matching source
+        run: python scripts/package-source.py
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build-release-windows-x64/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build-release-source/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
