@@ -9,9 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_FILES = {
-    "README.md",
-    "README.en.md",
-    "LICENSE",
+    "LICENSE.txt",
     "stream-share/bin/64bit/stream-share.dll",
     "stream-share/data/locale/en-US.ini",
     "stream-share/data/locale/ja-JP.ini",
@@ -25,6 +23,11 @@ def check_package(path: Path) -> None:
             raise ValueError(f"Unexpected ZIP contents: {files}")
         if archive.testzip() is not None:
             raise ValueError("ZIP contains a corrupted file")
+        license_text = archive.read("LICENSE.txt").decode("utf-8").replace("\r\n", "\n")
+        if "GPL-2.0-or-later" not in license_text or not license_text.endswith(
+            (ROOT / "LICENSE").read_text(encoding="utf-8")
+        ):
+            raise ValueError("Missing license notice or GPL text")
 
         for language in ("en-US", "ja-JP"):
             locale = f"data/locale/{language}.ini"

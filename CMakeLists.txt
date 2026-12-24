@@ -179,7 +179,15 @@ if(STREAM_SHARE_BUILD_PLUGIN)
       set(package_platform "windows-x64")
     endif()
     if(DEFINED package_platform)
-      install(FILES README.md README.en.md LICENSE DESTINATION .)
+      file(READ "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" gpl_text)
+      file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/LICENSE.txt"
+        "Stream Share ${PROJECT_VERSION}\n"
+        "Copyright (C) 2026 Stream Share contributors\n"
+        "SPDX-License-Identifier: GPL-2.0-or-later\n"
+        "This program comes with ABSOLUTELY NO WARRANTY.\n"
+        "Source: https://github.com/ryons0304/stream-share/releases/download/v${PROJECT_VERSION}/stream-share-${PROJECT_VERSION}-source.zip\n\n"
+        "${gpl_text}")
+      install(FILES "${CMAKE_CURRENT_BINARY_DIR}/LICENSE.txt" DESTINATION .)
       set(CPACK_GENERATOR ZIP)
       set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY OFF)
       set(CPACK_PACKAGE_FILE_NAME "stream-share-${PROJECT_VERSION}-${package_platform}-preview")
