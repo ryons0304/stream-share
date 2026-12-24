@@ -1,0 +1,114 @@
+name: Build and publish Windows x64 ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish Windows and source ZIPs to GitHub Releases (main only)
+        type: boolean
+        default: true
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    outputs:
+      archive: ${{ steps.windows.outputs.artifact-id }}
+      source: ${{ steps.source.outputs.artifact-id }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and package
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - name: Package matching source
+        run: python scripts/package-source.py
+      - id: source
+        uses: actions/upload-artifact@v7
+        with:
+          path: build-release-source/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - id: windows
+        uses: actions/upload-artifact@v7
+        with:
+          path: build-release-windows-x64/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release' || (inputs.publish && github.ref == 'refs/heads/main')
+    concurrency: stream-share-release
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish verified ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          WINDOWS_ID: ${{ needs.windows.outputs.archive }}
+          SOURCE_ID: ${{ needs.windows.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_name=$(gh api "repos/$GH_REPO/actions/artifacts/$SOURCE_ID" --jq .name)
+          [[ "$source_name" =~ ^stream-share-([0-9]+[.][0-9]+[.][0-9]+)-source[.]zip$ ]] || exit 1
+          version=${BASH_REMATCH[1]}
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            TAG="v$version"
+            [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || {
+              echo "main has changed. Run the workflow on the latest commit."
+              exit 1
+            }
+          fi
+          [[ "$TAG" == "v$version" ]] || { echo "Release tag and package version differ"; exit 1; }
+          # archive: false stores the original ZIP without a wrapper.
+          fetch_zip() {
+            local id=$1 expected=$2 output=$3 path="repos/$GH_REPO/actions/artifacts/$1"
+            [[ "$id" =~ ^[0-9]+$ ]] || exit 1
+            if [[ "$(gh api "$path" --jq .name)" != "$expected" ]]; then
+              echo "Expected $expected. Check the release tag and CMake project version." >&2
+              exit 1
+            fi
+            gh api "$path/zip" > "$output"
+            unzip -tq "$output"
+          }
+          fetch_zip "$WINDOWS_ID" "stream-share-$version-windows-x64-preview.zip" stream-share-windows-x64.zip
+          fetch_zip "$SOURCE_ID" "stream-share-$version-source.zip" "stream-share-$version-source.zip"
+          # Fail on API errors instead of treating them as a missing release.
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | [.tag_name,.draft] | @tsv')
+          existing=$(awk -v tag="$TAG" '$1 == tag {print $2}' <<< "$releases")
+          if [[ -n "$existing" ]]; then
+            [[ "$existing" == false ]] || { echo "Release is a draft"; exit 1; }
+            retained=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(. == "stream-share-macos-arm64.zip" or test("^stream-share-install-guide-(ja|en)[.]pdf$"))')
+            while IFS= read -r asset; do
+              [[ -n "$asset" ]] || continue
+              gh release download "$TAG" --pattern "$asset"
+              test -s "$asset"
+            done <<< "$retained"
+            shopt -s nullglob
+            sha256sum *.zip *.pdf > SHA256SUMS.txt
+            gh release upload "$TAG" stream-share-windows-x64.zip "stream-share-$version-source.zip" SHA256SUMS.txt --clobber
+          else
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || exit 1
+            # Keep the README's latest/download links working on new versions.
+            gh release download -p 'stream-share-install-guide-ja.pdf' -p 'stream-share-install-guide-en.pdf'
+            test -s stream-share-install-guide-ja.pdf
+            test -s stream-share-install-guide-en.pdf
+            sha256sum *.zip *.pdf > SHA256SUMS.txt
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Stream Share $TAG" --generate-notes \
+              *.zip *.pdf SHA256SUMS.txt
+          fi
