@@ -93,6 +93,10 @@ If Stream Information is missing from the OBS Docks menu, your Twitch account ma
 
 You may see the error message "OBS Studio was not able to load all third-party plugins."
 
+macOS security features may prevent OBS from loading the plugin.\
+The command below removes the security restriction macOS applied to Stream Share when you downloaded it.\
+(Your Mac’s system-wide security settings stay the same.)
+
 1. Close OBS.
 2. Open Terminal and run the following command.
 

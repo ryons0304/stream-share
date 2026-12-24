@@ -81,11 +81,17 @@ OBSの「ドック」メニューに「配信情報」がない場合、Twitch�
 
 「OBS Studioはすべてのサードパーティ製プラグインを読み込めませんでした」のエラーが表示される場合があります。
 
-1. 一度OBSを終了します。
+Macのセキュリティ機能によって、プラグインの読み込みに失敗する場合があります。\
+以下のコマンドは、Stream Shareに対するダウンロード時のセキュリティ制限を解除するためのものです。\
+（Mac全体のセキュリティ設定は変更されません）
+
+1. OBSを終了します。
 2. ターミナルを開き、以下のコマンドを実行します。
-```bash
-xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
-```
+
+   ```bash
+   xattr -dr com.apple.quarantine "$HOME/Library/Application Support/obs-studio/plugins/stream-share.plugin"
+   ```
+
 3. もう一度OBSを起動します。
 
 
