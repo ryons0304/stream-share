@@ -1,10 +1,10 @@
-name: Build and publish macOS and Windows ZIPs
+name: Build and publish Windows x64 ZIP
 
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish ZIPs to GitHub Releases (main only)
+        description: Publish Windows and source ZIPs to GitHub Releases (main only)
         type: boolean
         default: true
   release:
@@ -14,44 +14,10 @@ permissions:
   contents: read
 
 jobs:
-  macos:
-    runs-on: macos-15
-    timeout-minutes: 30
-    outputs:
-      archive: ${{ steps.mac.outputs.artifact-id }}
-      source: ${{ steps.source.outputs.artifact-id }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Build, test and package
-        run: |
-          if ! command -v ninja >/dev/null; then brew install ninja; fi
-          bash scripts/build-macos.sh
-          archive=(build-release-macos-arm64/packages/*.zip)
-          unzip -tq "${archive[0]}"
-          [[ "$(unzip -Z1 "${archive[0]}" | cut -d/ -f1 | sort -u)" == $'LICENSE.txt\nstream-share.plugin' ]]
-          unzip -p "${archive[0]}" LICENSE.txt | cmp - build-release-macos-arm64/LICENSE.txt
-      - name: Package matching source
-        run: python3 scripts/package-source.py
-      - id: mac
-        uses: actions/upload-artifact@v7
-        with:
-          path: build-release-macos-arm64/packages/*.zip
-          archive: false
-          retention-days: 7
-          if-no-files-found: error
-      - id: source
-        uses: actions/upload-artifact@v7
-        with:
-          path: build-release-source/packages/*.zip
-          archive: false
-          retention-days: 7
-          if-no-files-found: error
-
   windows:
     outputs:
       archive: ${{ steps.windows.outputs.artifact-id }}
+      source: ${{ steps.source.outputs.artifact-id }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 60
     steps:
@@ -61,6 +27,15 @@ jobs:
       - name: Build and package
         shell: pwsh
         run: ./scripts/build-windows.ps1
+      - name: Package matching source
+        run: python scripts/package-source.py
+      - id: source
+        uses: actions/upload-artifact@v7
+        with:
+          path: build-release-source/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
       - id: windows
         uses: actions/upload-artifact@v7
         with:
@@ -72,7 +47,7 @@ jobs:
   publish:
     if: github.event_name == 'release' || (inputs.publish && github.ref == 'refs/heads/main')
     concurrency: stream-share-release
-    needs: [macos, windows]
+    needs: windows
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -84,9 +59,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-          MAC_ID: ${{ needs.macos.outputs.archive }}
           WINDOWS_ID: ${{ needs.windows.outputs.archive }}
-          SOURCE_ID: ${{ needs.macos.outputs.source }}
+          SOURCE_ID: ${{ needs.windows.outputs.source }}
         shell: bash
         run: |
           set -euo pipefail
@@ -112,7 +86,6 @@ jobs:
             gh api "$path/zip" > "$output"
             unzip -tq "$output"
           }
-          fetch_zip "$MAC_ID" "stream-share-$version-macos-arm64-preview.zip" stream-share-macos-arm64.zip
           fetch_zip "$WINDOWS_ID" "stream-share-$version-windows-x64-preview.zip" stream-share-windows-x64.zip
           fetch_zip "$SOURCE_ID" "stream-share-$version-source.zip" "stream-share-$version-source.zip"
           # Fail on API errors instead of treating them as a missing release.
@@ -120,15 +93,15 @@ jobs:
           existing=$(awk -v tag="$TAG" '$1 == tag {print $2}' <<< "$releases")
           if [[ -n "$existing" ]]; then
             [[ "$existing" == false ]] || { echo "Release is a draft"; exit 1; }
-            guides=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(test("^stream-share-install-guide-.*[.]pdf$"))')
-            while IFS= read -r guide; do
-              [[ -n "$guide" ]] || continue
-              gh release download "$TAG" --pattern "$guide"
-              test -s "$guide"
-            done <<< "$guides"
+            retained=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(. == "stream-share-macos-arm64.zip" or test("^stream-share-install-guide-(ja|en)[.]pdf$"))')
+            while IFS= read -r asset; do
+              [[ -n "$asset" ]] || continue
+              gh release download "$TAG" --pattern "$asset"
+              test -s "$asset"
+            done <<< "$retained"
             shopt -s nullglob
             sha256sum *.zip *.pdf > SHA256SUMS.txt
-            gh release upload "$TAG" *.zip SHA256SUMS.txt --clobber
+            gh release upload "$TAG" stream-share-windows-x64.zip "stream-share-$version-source.zip" SHA256SUMS.txt --clobber
           else
             [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || exit 1
             # Keep the README's latest/download links working on new versions.
