@@ -25,7 +25,8 @@ Close OBS before extracting the ZIP file.
 
 ### 2. Install the plugin
 
-**On Mac**
+<details>
+<summary><strong>On Mac</strong></summary>
 
 1. In Finder, press `Command + Shift + G`.
 2. Copy and paste the path below, then press Return.
@@ -38,7 +39,10 @@ Close OBS before extracting the ZIP file.
 
 If the `plugins` folder doesn't exist, open `~/Library/Application Support/obs-studio/` and create it there.
 
-**On Windows**
+</details>
+
+<details>
+<summary><strong>On Windows</strong></summary>
 
 1. Press `Windows + R`.
 2. Copy and paste the text below, then press Enter.
@@ -56,6 +60,8 @@ If the `plugins` folder doesn't exist, open `~/Library/Application Support/obs-s
 %ProgramData%\obs-studio\plugins\stream-share\bin\64bit\stream-share.dll
 %ProgramData%\obs-studio\plugins\stream-share\data\locale\
 ```
+
+</details>
 
 ### 3. Start OBS
 
