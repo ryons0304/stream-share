@@ -1,0 +1,101 @@
+name: Build macOS and Windows ZIPs
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      archive: ${{ steps.mac.outputs.artifact-id }}
+      source: ${{ steps.source.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build, test and package
+        run: |
+          if ! command -v ninja >/dev/null; then brew install ninja; fi
+          bash scripts/build-macos.sh
+          unzip -t build-release-macos-arm64/packages/*.zip
+      - name: Package matching source
+        run: python3 scripts/package-source.py
+      - id: mac
+        uses: actions/upload-artifact@v7
+        with:
+          path: build-release-macos-arm64/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - id: source
+        uses: actions/upload-artifact@v7
+        with:
+          path: build-release-source/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+
+  windows:
+    outputs:
+      archive: ${{ steps.windows.outputs.artifact-id }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and package
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - id: windows
+        uses: actions/upload-artifact@v7
+        with:
+          path: build-release-windows-x64/packages/*.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+
+  attach:
+    if: github.event_name == 'release'
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Attach verified ZIPs to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          MAC_ID: ${{ needs.macos.outputs.archive }}
+          WINDOWS_ID: ${{ needs.windows.outputs.archive }}
+          SOURCE_ID: ${{ needs.macos.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Expected vX.Y.Z"; exit 1; }
+          version=${TAG#v}
+          # archive: false stores the original ZIP without a wrapper.
+          fetch_zip() {
+            local id=$1 expected=$2 output=$3 path="repos/$GH_REPO/actions/artifacts/$1"
+            [[ "$id" =~ ^[0-9]+$ ]] || exit 1
+            if [[ "$(gh api "$path" --jq .name)" != "$expected" ]]; then
+              echo "Expected $expected. Check the release tag and CMake project version." >&2
+              exit 1
+            fi
+            gh api "$path/zip" > "$output"
+            unzip -tq "$output"
+          }
+          fetch_zip "$MAC_ID" "stream-share-$version-macos-arm64-preview.zip" stream-share-macos-arm64.zip
+          fetch_zip "$WINDOWS_ID" "stream-share-$version-windows-x64-preview.zip" stream-share-windows-x64.zip
+          fetch_zip "$SOURCE_ID" "stream-share-$version-source.zip" "stream-share-$version-source.zip"
+          sha256sum ./*.zip > SHA256SUMS.txt
+          gh release upload "$TAG" ./*.zip SHA256SUMS.txt
