@@ -1,7 +1,12 @@
-name: Build macOS and Windows ZIPs
+name: Build and publish macOS and Windows ZIPs
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish ZIPs to GitHub Releases (main only)
+        type: boolean
+        default: true
   release:
     types: [published]
 
@@ -23,7 +28,10 @@ jobs:
         run: |
           if ! command -v ninja >/dev/null; then brew install ninja; fi
           bash scripts/build-macos.sh
-          unzip -t build-release-macos-arm64/packages/*.zip
+          archive=(build-release-macos-arm64/packages/*.zip)
+          unzip -tq "${archive[0]}"
+          [[ "$(unzip -Z1 "${archive[0]}" | cut -d/ -f1 | sort -u)" == $'LICENSE.txt\nstream-share.plugin' ]]
+          unzip -p "${archive[0]}" LICENSE.txt | cmp - build-release-macos-arm64/LICENSE.txt
       - name: Package matching source
         run: python3 scripts/package-source.py
       - id: mac
@@ -61,8 +69,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  attach:
-    if: github.event_name == 'release'
+  publish:
+    if: github.event_name == 'release' || (inputs.publish && github.ref == 'refs/heads/main')
+    concurrency: stream-share-release
     needs: [macos, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -70,7 +79,7 @@ jobs:
       actions: read
       contents: write
     steps:
-      - name: Attach verified ZIPs to the published release
+      - name: Publish verified ZIPs
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -81,8 +90,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Expected vX.Y.Z"; exit 1; }
-          version=${TAG#v}
+          source_name=$(gh api "repos/$GH_REPO/actions/artifacts/$SOURCE_ID" --jq .name)
+          [[ "$source_name" =~ ^stream-share-([0-9]+[.][0-9]+[.][0-9]+)-source[.]zip$ ]] || exit 1
+          version=${BASH_REMATCH[1]}
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            TAG="v$version"
+            [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || {
+              echo "main has changed. Run the workflow on the latest commit."
+              exit 1
+            }
+          fi
+          [[ "$TAG" == "v$version" ]] || { echo "Release tag and package version differ"; exit 1; }
           # archive: false stores the original ZIP without a wrapper.
           fetch_zip() {
             local id=$1 expected=$2 output=$3 path="repos/$GH_REPO/actions/artifacts/$1"
@@ -97,5 +115,27 @@ jobs:
           fetch_zip "$MAC_ID" "stream-share-$version-macos-arm64-preview.zip" stream-share-macos-arm64.zip
           fetch_zip "$WINDOWS_ID" "stream-share-$version-windows-x64-preview.zip" stream-share-windows-x64.zip
           fetch_zip "$SOURCE_ID" "stream-share-$version-source.zip" "stream-share-$version-source.zip"
-          sha256sum ./*.zip > SHA256SUMS.txt
-          gh release upload "$TAG" ./*.zip SHA256SUMS.txt
+          # Fail on API errors instead of treating them as a missing release.
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | [.tag_name,.draft] | @tsv')
+          existing=$(awk -v tag="$TAG" '$1 == tag {print $2}' <<< "$releases")
+          if [[ -n "$existing" ]]; then
+            [[ "$existing" == false ]] || { echo "Release is a draft"; exit 1; }
+            guides=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(test("^stream-share-install-guide-.*[.]pdf$"))')
+            while IFS= read -r guide; do
+              [[ -n "$guide" ]] || continue
+              gh release download "$TAG" --pattern "$guide"
+              test -s "$guide"
+            done <<< "$guides"
+            shopt -s nullglob
+            sha256sum *.zip *.pdf > SHA256SUMS.txt
+            gh release upload "$TAG" *.zip SHA256SUMS.txt --clobber
+          else
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || exit 1
+            # Keep the README's latest/download links working on new versions.
+            gh release download -p 'stream-share-install-guide-ja.pdf' -p 'stream-share-install-guide-en.pdf'
+            test -s stream-share-install-guide-ja.pdf
+            test -s stream-share-install-guide-en.pdf
+            sha256sum *.zip *.pdf > SHA256SUMS.txt
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Stream Share $TAG" --generate-notes \
+              *.zip *.pdf SHA256SUMS.txt
+          fi
