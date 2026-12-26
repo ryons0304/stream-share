@@ -21,45 +21,42 @@ OBSのブラウザー連携に互換性がない場合は警告を表示し、�
 - [画像付き導入ガイド PDF（日本語）](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-install-guide-ja.pdf)
 - [すべてのリリース](https://github.com/ryons0304/stream-share/releases)
 
-ZIPを解凍し、OBSを終了してから以下の作業に進んでください。
+BOOTH版をお持ちの方は再ダウンロード不要です。OBSを終了してZIPを解凍し、お使いのOSの手順に進んでください。
 
 ### 2. プラグインを入れる
 
 <details>
 <summary><strong>Macの場合</strong></summary>
 
-1. Finderで `Command + Shift + G` を押します。
-2. 以下をコピーして貼り付け、Enterキーを押します。
+1. Finderで `Command + Shift + G` を押し、下の1行をコピーして貼り付け、Enterキーを押します。
 
    ```text
-   ~/Library/Application Support/obs-studio/plugins/
+   ~/Library/Application Support/obs-studio/
    ```
 
-3. 解凍した `stream-share.plugin` を上記のフォルダにドラッグします。
-
-`plugins` フォルダがない場合は `~/Library/Application Support/obs-studio/` を開き、その中に作成してください。
+2. `obs-studio` の中に `plugins` があるか確認します。
+   - **ある場合** → `plugins` を開きます。
+   - **ない場合** → `Shift + Command + N` でフォルダを作り、`plugins` と名前をつけて開きます。
+3. 解凍した `stream-share.plugin` を `plugins` の中にコピーします。BOOTH版では `macOS` フォルダの中にあります。
 
 </details>
 
 <details>
 <summary><strong>Windowsの場合</strong></summary>
 
-1. `Windows + R` を押します。
-2. 以下をコピーして貼り付け、Enterキーを押します。
+1. `Windows + R` を押し、下の1行をコピーして貼り付け、Enterキーを押します。
 
    ```text
    %ProgramData%
    ```
 
-3. `obs-studio` → `plugins` の順に開きます。フォルダがなければ作成してください。
-4. 解凍した `stream-share` フォルダを `plugins` にドラッグします。
+2. 開いた `ProgramData` の中で `obs-studio` を開きます。
+3. `obs-studio` の中に `plugins` があるか確認します。
+   - **ある場合** → `plugins` を開きます。
+   - **ない場合** → `Ctrl + Shift + N` でフォルダを作り、`plugins` と名前をつけて開きます。
+4. 解凍した `stream-share` フォルダを丸ごと `plugins` の中にコピーします。BOOTH版では `Win` フォルダの中にあります。
 
-`ProgramData` は通常 `C:\ProgramData` にある隠しフォルダです。配置先を確認してください。
-
-```text
-%ProgramData%\obs-studio\plugins\stream-share\bin\64bit\stream-share.dll
-%ProgramData%\obs-studio\plugins\stream-share\data\locale\
-```
+※ `obs-plugins` と `plugins` は別のフォルダです。
 
 </details>
 
