@@ -7,7 +7,7 @@ An OBS Studio plugin that opens an X post with your Twitch stream title and view
 ## Requirements
 
 - OBS Studio 30.0.0 or later
-- Mac (M1 or later) or Windows (x64, preview)
+- Mac (M1 or later) or Windows (x64)
 
 Developed on OBS 33.0.3. Older and future OBS versions may have compatibility issues.
 If OBS browser integration is incompatible, Stream Share displays a warning and switches to manual entry. Select “Don’t show again” to dismiss the warning.
