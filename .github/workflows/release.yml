@@ -86,7 +86,7 @@ jobs:
             gh api "$path/zip" > "$output"
             unzip -tq "$output"
           }
-          fetch_zip "$WINDOWS_ID" "stream-share-$version-windows-x64-preview.zip" stream-share-windows-x64.zip
+          fetch_zip "$WINDOWS_ID" "stream-share-$version-windows-x64.zip" stream-share-windows-x64.zip
           fetch_zip "$SOURCE_ID" "stream-share-$version-source.zip" "stream-share-$version-source.zip"
           # Fail on API errors instead of treating them as a missing release.
           releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | [.tag_name,.draft] | @tsv')

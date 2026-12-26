@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# != 2 ]]; then
-  echo "Usage: $0 /path/to/OBS.app /path/to/stream-share-preview.zip" >&2
+  echo "Usage: $0 /path/to/OBS.app /path/to/stream-share.zip" >&2
   exit 2
 fi
 obs_app=$1

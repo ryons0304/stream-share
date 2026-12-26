@@ -62,7 +62,7 @@ def main() -> None:
         ROOT
         / "build-release-windows-x64"
         / "packages"
-        / f"stream-share-{version.group(1)}-windows-x64-preview.zip"
+        / f"stream-share-{version.group(1)}-windows-x64.zip"
     )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", nargs="?", type=Path, default=default_zip)

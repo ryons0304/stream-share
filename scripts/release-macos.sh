@@ -24,7 +24,7 @@ build="$PWD/build-release-macos-arm64"
 work=$(mktemp -d "$build/release.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mac=stream-share-macos-arm64.zip
-cp "$build/packages/stream-share-$version-macos-arm64-preview.zip" "$work/$mac"
+cp "$build/packages/stream-share-$version-macos-arm64.zip" "$work/$mac"
 unzip -tq "$work/$mac"
 [[ "$(unzip -Z1 "$work/$mac" | cut -d/ -f1 | LC_ALL=C sort -u)" == $'LICENSE.txt\nstream-share.plugin' ]]
 unzip -p "$work/$mac" LICENSE.txt | cmp - "$build/LICENSE.txt"
