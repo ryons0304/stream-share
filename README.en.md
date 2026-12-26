@@ -21,45 +21,42 @@ If OBS browser integration is incompatible, Stream Share displays a warning and 
 - [Illustrated installation guide PDF (English)](https://github.com/ryons0304/stream-share/releases/latest/download/stream-share-install-guide-en.pdf)
 - [All releases](https://github.com/ryons0304/stream-share/releases)
 
-Close OBS before extracting the ZIP file.
+If you already have the BOOTH ZIP, skip the download. Close OBS, unzip the file and follow the steps for your operating system.
 
 ### 2. Install the plugin
 
 <details>
 <summary><strong>On Mac</strong></summary>
 
-1. In Finder, press `Command + Shift + G`.
-2. Copy and paste the path below, then press Return.
+1. In Finder, press `Command + Shift + G`, paste the line below and press Return.
 
    ```text
-   ~/Library/Application Support/obs-studio/plugins/
+   ~/Library/Application Support/obs-studio/
    ```
 
-3. Drag the extracted `stream-share.plugin` into the folder above.
-
-If the `plugins` folder doesn't exist, open `~/Library/Application Support/obs-studio/` and create it there.
+2. Look for a folder named `plugins` inside `obs-studio`.
+   - **If you see it**, open `plugins`.
+   - **If it’s missing**, press `Shift + Command + N` to create a folder. Name it `plugins` and open it.
+3. Copy `stream-share.plugin` into `plugins`. In the BOOTH download, you’ll find it inside `macOS`.
 
 </details>
 
 <details>
 <summary><strong>On Windows</strong></summary>
 
-1. Press `Windows + R`.
-2. Copy and paste the text below, then press Enter.
+1. Press `Windows + R`, paste the line below and press Enter.
 
    ```text
    %ProgramData%
    ```
 
-3. Open `obs-studio`, then `plugins`. Create either folder if needed.
-4. Drag the extracted `stream-share` folder into `plugins`.
+2. Open `obs-studio` in the `ProgramData` window.
+3. Look for a folder named `plugins` inside `obs-studio`.
+   - **If you see it**, open `plugins`.
+   - **If it’s missing**, press `Ctrl + Shift + N` to create a folder. Name it `plugins` and open it.
+4. Copy the entire `stream-share` folder into `plugins`. In the BOOTH download, you’ll find it inside `Win`.
 
-`ProgramData` is a hidden folder, usually located at `C:\ProgramData`. Check that your files are in these locations.
-
-```text
-%ProgramData%\obs-studio\plugins\stream-share\bin\64bit\stream-share.dll
-%ProgramData%\obs-studio\plugins\stream-share\data\locale\
-```
+Make sure you open `plugins`, not `obs-plugins`.
 
 </details>
 
